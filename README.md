@@ -1,10 +1,12 @@
 # Zippto Night Owl
 
-Night delivery lost ₹631,513 over eight weeks. End the blanket fee waiver and test a smaller paid network. [Read the CFO memo and analysis](NightOwl.pdf) or inspect the [12 answers and SQL](answers.csv).
+**[Open the live Streamlit dashboard](https://zippto-night-owl-rkzzansnd8pljyr58swtjq.streamlit.app/)** · [Report and CFO memo](NightOwl.pdf) · [12 answers with SQL](answers.csv)
+
+Night delivery lost ₹631,513 over eight weeks. End the blanket fee waiver and test a smaller paid network.
 
 ## Dashboard
 
-Download NightOwl.html and open in a current browser, or run the Streamlit app from the repository root.
+Use the [live dashboard](https://zippto-night-owl-rkzzansnd8pljyr58swtjq.streamlit.app/) to compare cities, time bands, weeks and experiment groups. For offline use, download [NightOwl.html](NightOwl.html) and open it in a current browser. To run Streamlit locally, use the repository root.
 
 ```sh
 python -m pip install -r requirements.txt
