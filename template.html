@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Zippto | Night Owl</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fa;color:#162541;font:15px system-ui;margin:auto;padding:3%;max-width:1340px}
+header{background:#122447;color:white;border-radius:18px;padding:24px 30px}strong{color:#6de1c1;letter-spacing:3px;font-size:12px}h1{font-size:32px;margin:7px 0}h2{font-size:19px}section,#filters{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}label,article{flex:1;min-width:142px;font-size:13px;color:#50617a}select,button,input{background:white;color:#163357;border:1px solid #c9d4e1;border-radius:8px;padding:10px;font:inherit;cursor:pointer}select{width:100%;margin-top:5px}button{align-self:end}article,main{padding:16px;background:white;border-radius:13px}b{display:block;font-size:21px;color:#122447;margin-top:7px}main{overflow:auto;margin-bottom:15px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{text-align:right;padding:10px;border-bottom:1px solid #edf1f5;font-size:14px}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#ebf9f6;cursor:pointer}.loss{color:#b83c24}small,p{color:#586983}#bars{display:flex;align-items:end;height:150px;gap:2%;overflow:auto}#bars div{flex:1;text-align:center;font-size:12px}i{display:block;border-radius:5px 5px 0 0;margin:6px auto;width:75%;background:#168578}input{width:70%;cursor:text}
+</style>
+<header><strong>ZIP​PTO &nbsp; / &nbsp; OPERATIONS</strong><h1>Night Owl</h1>28 Sep – 22 Nov 2026 &nbsp; · &nbsp; Delivered orders &nbsp; · &nbsp; IST &nbsp; · &nbsp; INR</header>
+<div id="filters">Loading orders…</div><section id="cards"></section>
+<main><h2>Weekly orders</h2><div id="bars"></div></main>
+<main><h2>Explore by <select id="group" style="width:auto"></select></h2><p>Select a row to narrow the view. Reset clears all filters.</p><table><thead id="head"></thead><tbody id="bodyRows"></tbody></table></main>
+<main><h2>Ask the data</h2><form><input aria-label="Question" placeholder="What is night margin in Mumbai week 3?"><button>Ask</button></form><p id="answer">Keyword search across all orders. Try city, night or day, week 1–8, free or control, and a KPI.</p></main>
+<small>Night covers 00:00–03:59. Repeat counts buyers with 2+ orders within the selection. Margin includes allocated store costs. Weeks start Monday. Experiment filters show observed orders only.</small>
+<script>
+(async()=>{
+const data=JSON.parse(await new Response((await fetch('data:application/gzip;base64,PAYLOAD')).body.pipeThrough(new DecompressionStream('gzip'))).text())
+for(let r of data)r[2]=r[2].slice(0,10)
+const names=['City','Band','Week','Group','Store','Hour'],labels=['Orders','GMV','AOV','CM/order','Repeat','On time'],opts=names.map((_,i)=>[...new Set(data.map(r=>r[i]))].sort())
+filters.innerHTML=names.map((n,i)=>'<label>'+n+'<select><option value="">All</option>'+opts[i].map(x=>'<option>'+x+'</option>').join('')+'</select></label>').join('')+'<button>Reset</button>'
+const selects=[...filters.querySelectorAll('select')]
+group.innerHTML=names.map(n=>'<option>'+n+'</option>').join('')
+head.innerHTML='<tr><th>Selection</th>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
+function metrics(d){
+let m=new Map(),g=0,c=0,o=0,l=d.length
+for(let r of d){m.set(r[6],(m.get(r[6])||0)+1);g+=r[7];c+=r[8];o+=r[9]}
+let fmt=(x,a=2)=>x.toLocaleString('en-IN',{minimumFractionDigits:a,maximumFractionDigits:a})
+return l?[fmt(l,0),'₹'+fmt(g,0),'₹'+fmt(g/l),'₹'+fmt(c/l),fmt(100*[...m.values()].filter(x=>x>1).length/m.size)+'%',fmt(100*o/l)+'%']:['0','₹0','—','—','—','—']}
+const subset=s=>data.filter(r=>s.every((v,i)=>!v||r[i]===v))
+function render(){
+let d=subset(selects.map(s=>s.value)),j=group.selectedIndex
+cards.innerHTML=metrics(d).map((v,i)=>'<article>'+labels[i]+'<b class="'+(v.includes('-')?'loss':'')+'">'+v+'</b></article>').join('')
+let counts=opts[2].map(w=>d.filter(r=>r[2]==w).length)
+bars.innerHTML=counts.map((v,i)=>'<div>'+v+'<i style="height:'+95*v/Math.max(1,...counts)+'px"></i>'+opts[2][i].slice(5)+'</div>').join('')
+bodyRows.innerHTML=''
+for(let x of opts[j]){let a=d.filter(r=>r[j]==x);if(!a.length)continue
+let tr=bodyRows.insertRow();tr.innerHTML='<td>'+x+'</td>'+metrics(a).map(v=>'<td class="'+(v.includes('-')?'loss':'')+'">'+v+'</td>').join('')
+tr.onclick=()=>{selects[j].value=x;group.selectedIndex=[4,5,0,0,5,2][j];render()}}
+}
+filters.onchange=group.onchange=render
+filters.querySelector('button').onclick=()=>{selects.forEach(s=>s.value='');group.selectedIndex=0;render()}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();let q=document.querySelector('input').value.toLowerCase(),s=opts.slice(0,4).map(a=>a.find(x=>q.includes(x.split('_')[0].toLowerCase()))||'')
+let w=q.match(/week *([1-8])\b/);if(w)s[2]=opts[2][+w[1]-1]
+answer.textContent=(!s.some(Boolean)&&!/order|gmv|repeat|margin|aov|on time|cm/.test(q))?'Try a listed KPI or filter.':(s.filter(Boolean).join(' · ')||'All')+' — '+metrics(subset(s)).map((v,i)=>labels[i]+' '+v).join(' | ')}
+render()
+})()
+</script>

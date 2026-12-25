@@ -1,0 +1,12 @@
+select count(*) delivered from delivered;
+select city,round(sum(gmv-refunded),2) net_gmv from facts group by city order by 2 desc;
+select round(100*avg((band='Night')::int),4) night_pct from facts;
+select band,round(avg(gmv),2) aov from facts group by band order by 1;
+select band,round(100*avg(timely),3) on_time_pct from facts group by band order by 1;
+select band,round(avg(cm),2) cm_per_order from facts group by band order by 1;
+select city,round(avg(cm),2) cm_per_order from facts where band='Night' group by city order by 2 limit 1;
+select round(100*avg((n>=2)::int),3) repeat_pct from (select customer_id,count(*) n from facts where band='Night' group by customer_id);
+select band,round(100*sum(refunded)/sum(gmv),3) refund_pct from facts group by band order by 1;
+select count(*)-count(distinct order_id) removed from raw_orders;
+select count(*) utc_rows from raw_orders where ends_with(created_at,'Z');
+with rates as (select u.experiment_group g,count(f.order_id)/count(distinct u.customer_id) r from users u left join facts f on u.customer_id=f.customer_id and f.band='Night' group by 1) select round(a.r,6) free,round(b.r,6) control,round(100*(a.r/b.r-1),3) lift_pct from rates a,rates b where a.g='free_delivery' and b.g='control';
